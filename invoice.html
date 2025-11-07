@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Invoice Generator</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+            background: #f9fafb;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #ddd;
+        }
+        .invoice-summary {
+            width: 100%;
+            margin: 20px auto;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            border-radius: 6px;
+        }
+        .invoice-summary td {
+            width: 50%;            
+            text-align: left;    
+            padding: 12px;
+        }
+    </style>
+</head>
+<body>
+    <h2>Live Invoice Generator</h2>
+    <label>Customer Name:</label>
+    <input type="text" id="customer_name"> <br><br>
+    
+    <label>Invoice Date:</label>
+    <input type="date" id="invoice_date"> <br><br>
+
+    <h2>Add Item:</h2>
+    <input type="text" id="itemName" placeholder="Item name">
+    <input type="number" id="itemQty" placeholder="Qty">
+    <input type="number" id="itemPrice" placeholder="Price">
+    <button onclick="addItem()">Add Item</button> <br><br>
+
+    <h2>Items List:</h2>
+    <table>
+        <tr>
+            <th>#</th>
+            <th>Item Name</th>
+            <th>Quantity</th>
+            <th>Price</th>
+            <th>Subtotal</th>
+            <th>Remove</th>
+        </tr>
+        <tbody id="item_list"></tbody>
+    </table>
+    <br><br>
+
+    <label>Discount (%):</label>
+    <input type="number" id="discount" value="0" oninput="updateInvoice()"> <br><br>
+
+    <h2>Invoice Summary</h2>
+    <label>Customer:</label>
+    <span id="summary_customer_name"></span> <br><br>
+    <label>Date:</label>
+    <span id="summary_invoice_date"></span> <br><br>
+
+    <table class="invoice-summary">
+        <tr>
+            <td class="label">Subtotal</td>
+            <td id="subtotal"></td>
+        </tr>
+        <tr>
+            <td class="label">Discount</td>
+            <td id="discount_amount"></td>
+        </tr>
+        <tr>
+            <td class="label">VAT (10%)</td>
+            <td id="vat_amount"></td>
+        </tr>
+        <tr>
+            <td class="label">Grand Total</td>
+            <td id="grand_total"></td>
+        </tr>
+    </table>
+
+    <script>
+        let items = [];
+
+        document.getElementById('customer_name').addEventListener('input', updateInvoice);
+        document.getElementById('invoice_date').addEventListener('input', updateInvoice);
+        document.getElementById('discount').addEventListener('input', updateInvoice);
+
+        function addItem() {
+            const itemName = document.getElementById('itemName').value.trim();
+            const quantity = parseFloat(document.getElementById('itemQty').value);
+            const price = parseFloat(document.getElementById('itemPrice').value);
+
+            if (itemName && quantity > 0 && price > 0) {
+                items.push({
+                    name: itemName,
+                    quantity: quantity,
+                    price: price,
+                    subtotal: quantity * price
+                });
+
+                document.getElementById('itemName').value = '';
+                document.getElementById('itemQty').value = '';
+                document.getElementById('itemPrice').value = '';
+
+                updateItemsList();
+                updateInvoice();
+            }
+        }
+
+        function updateItemsList() {
+            const itemList = document.getElementById('item_list');
+            itemList.innerHTML = '';
+            items.forEach((item, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td>${item.name}</td>
+                    <td>${item.quantity}</td>
+                    <td>$${item.price.toFixed(2)}</td>
+                    <td>$${item.subtotal.toFixed(2)}</td>
+                    <td><button onclick="removeItem(${index})">Remove</button></td>
+                `;
+                itemList.appendChild(row);
+            });
+        }
+
+        function updateInvoice() {
+            document.getElementById('summary_customer_name').textContent =
+                document.getElementById('customer_name').value;
+            document.getElementById('summary_invoice_date').textContent =
+                document.getElementById('invoice_date').value;
+
+            const subtotal = items.reduce((sum, item) => sum + item.subtotal, 0);
+            const discountPercentage = parseFloat(document.getElementById('discount').value) || 0;
+            const discountAmount = (subtotal * discountPercentage) / 100;
+            const afterDiscount = subtotal - discountAmount;
+            const vatAmount = afterDiscount * 0.1;
+            const grandTotal = afterDiscount + vatAmount;
+
+            document.getElementById('subtotal').textContent = `$${subtotal.toFixed(2)}`;
+            document.getElementById('discount_amount').textContent = `$${discountAmount.toFixed(2)}`;
+            document.getElementById('vat_amount').textContent = `$${vatAmount.toFixed(2)}`;
+            document.getElementById('grand_total').textContent = `$${grandTotal.toFixed(2)}`;
+        }
+
+        function removeItem(index) {
+            if (index >= 0 && index < items.length) {
+                items.splice(index, 1);
+                updateItemsList();
+                updateInvoice();
+            }
+        }
+    </script>
+</body>
+</html>
